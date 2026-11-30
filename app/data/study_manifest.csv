@@ -1,0 +1,39 @@
+study,dashboard_name,study_folder,Dataset,destination
+whole_vs_parts,Sandwich Unit Size,1988_whole_vs_parts,assay-intake_data.csv,studies/1988_whole_vs_parts/data/assay-intake_data.csv
+mac_portion,Macaroni Portion Size,2000_mac_ps,assay-demo_data.csv,studies/2000_mac_ps/data/assay-demo_data.csv
+mac_portion,Macaroni Portion Size,2000_mac_ps,assay-intake_data.csv,studies/2000_mac_ps/data/assay-intake_data.csv
+mac_portion,Macaroni Portion Size,2000_mac_ps,assay-sss_data.csv,studies/2000_mac_ps/data/assay-sss_data.csv
+edxps,Density Portion Combined,2001_edxps,assay-demo_data.csv,studies/2001_edxps/data/assay-demo_data.csv
+edxps,Density Portion Combined,2001_edxps,assay-intake_data.csv,studies/2001_edxps/data/assay-intake_data.csv
+edxps,Density Portion Combined,2001_edxps,assay-sss_data.csv,studies/2001_edxps/data/assay-sss_data.csv
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,assay-demo_data.csv,studies/2001_sandwich_ps/data/assay-demo_data.csv
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,assay-eat_data.csv,studies/2001_sandwich_ps/data/assay-eat_data.csv
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,assay-intake_data.csv,studies/2001_sandwich_ps/data/assay-intake_data.csv
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,assay-sss_data.csv,studies/2001_sandwich_ps/data/assay-sss_data.csv
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,assay-zung_data.csv,studies/2001_sandwich_ps/data/assay-zung_data.csv
+plate_size,Plate Size Intake,2002_plate_size,assay-demo_data.csv,studies/2002_plate_size/data/assay-demo_data.csv
+plate_size,Plate Size Intake,2002_plate_size,assay-intake_data.csv,studies/2002_plate_size/data/assay-intake_data.csv
+plate_size,Plate Size Intake,2002_plate_size,assay-sss_data.csv,studies/2002_plate_size/data/assay-sss_data.csv
+entrée_int,Entree Satiety Assessment,2010_edxps_entree,assay-demo_data.csv,studies/2010_edxps_entree/data/assay-demo_data.csv
+entrée_int,Entree Satiety Assessment,2010_edxps_entree,assay-intake_data.csv,studies/2010_edxps_entree/data/assay-intake_data.csv
+entrée_int,Entree Satiety Assessment,2010_edxps_entree,assay-sss_data.csv,studies/2010_edxps_entree/data/assay-sss_data.csv
+portion_choice,Portion Option Choice,2015_ps_choice,assay-demo_data.csv,studies/2015_ps_choice/data/assay-demo_data.csv
+portion_choice,Portion Option Choice,2015_ps_choice,assay-intake_data.csv,studies/2015_ps_choice/data/assay-intake_data.csv
+portion_choice,Portion Option Choice,2015_ps_choice,assay-sss_data.csv,studies/2015_ps_choice/data/assay-sss_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-demo_data.csv,studies/2017_psxsatiety/data/assay-demo_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-intake_data.csv,studies/2017_psxsatiety/data/assay-intake_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-microstructure_data.csv,studies/2017_psxsatiety/data/assay-microstructure_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-questionnaires_data.csv,studies/2017_psxsatiety/data/assay-questionnaires_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-sss_data.csv,studies/2017_psxsatiety/data/assay-sss_data.csv
+psxsatiety,Bite Rate Portion,2017_psxsatiety,assay-sst_data.csv,studies/2017_psxsatiety/data/assay-sst_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-demo_data.csv,studies/2022_psxvariety/data/assay-demo_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-intake_data.csv,studies/2022_psxvariety/data/assay-intake_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-microstructure_data.csv,studies/2022_psxvariety/data/assay-microstructure_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-sss_data.csv,studies/2022_psxvariety/data/assay-sss_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-aebq_data.csv,studies/2022_psxvariety/data/assay-survey_name-aebq_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-eat_data.csv,studies/2022_psxvariety/data/assay-survey_name-eat_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-ei_data.csv,studies/2022_psxvariety/data/assay-survey_name-ei_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-rq_data.csv,studies/2022_psxvariety/data/assay-survey_name-rq_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-tfeq_data.csv,studies/2022_psxvariety/data/assay-survey_name-tfeq_data.csv
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,assay-survey_name-varseek_data.csv,studies/2022_psxvariety/data/assay-survey_name-varseek_data.csv
+sociofeed_dannys_dinner,Social Facilitation,1990_sociofeed_dannys_dinner,assay-intake_data.csv,studies/1990_sociofeed_dannys_dinner/data/assay-intake_data.csv

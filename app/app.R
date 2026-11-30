@@ -11,13 +11,7 @@ library(DT)
 data_path <- "data/study-sociofeed_date-1990_data.csv"
 
 if (!file.exists(data_path)) {
-  stop(
-    paste0(
-      "The Sociofeed CSV was not found.\n\n",
-      "Place it here:\n",
-      "app/data/study-sociofeed_date-1990_data.csv"
-    )
-  )
+  stop("The Sociofeed dataset is unavailable.")
 }
 
 sociofeed <- read_csv(data_path, show_col_types = FALSE)
@@ -27,27 +21,38 @@ wholevparts <- read_csv(
   show_col_types = FALSE
 )
 
-# Study-level overview file used by the Study Overview tab.
-overview_path <- "data/rolls_collection_overview(Overview).csv"
-
-if (!file.exists(overview_path)) {
-  stop(
-    paste0(
-      "The Rolls Collection overview CSV was not found.\n\n",
-      "Place it here:\n",
-      "app/data/rolls_collection_overview(Overview).csv"
-    )
-  )
-}
-
-overview <- read_csv(
-  overview_path,
-  locale = locale(encoding = "Windows-1252"),
-  show_col_types = FALSE,
-  na = c("", "NA")
-)
-
+# Script 10 exports the authoritative overview and manifest.
+overview <- read_csv("data/rolls_collection_overview(Overview).csv",
+                     locale = locale(encoding = "Windows-1252"), show_col_types = FALSE,
+                     na = c("", "NA"))
 overview_original_columns <- names(overview)
+study_key <- function(x) {
+  x <- tolower(trimws(as.character(x)))
+  x[x == "mac_protion" & !is.na(x)] <- "mac_portion"
+  x
+}
+manifest <- read_csv("data/study_manifest.csv", show_col_types = FALSE,
+                     col_types = cols(.default = col_character()))
+stopifnot(all(c("study", "dashboard_name", "Dataset", "destination") %in% names(manifest)))
+manifest$study <- study_key(manifest$study)
+# The exported overview is already category-filtered. Include manifest-only studies.
+adult_study_ids <- unique(na.omit(c(study_key(overview$study), manifest$study)))
+name_map <- bind_rows(
+  manifest %>% select(study, dashboard_name),
+  overview %>% select(study, dashboard_name)
+) %>% mutate(study = study_key(study)) %>%
+  filter(!is.na(dashboard_name), nzchar(dashboard_name)) %>% distinct(study, .keep_all = TRUE)
+study_name <- function(x) {
+  key <- study_key(x)
+  label <- name_map$dashboard_name[match(key, name_map$study)]
+  fallback <- str_to_title(str_replace_all(key, "_", " "))
+  ifelse(is.na(label) | !nzchar(label), fallback, label)
+}
+keep_adult <- function(dat) {
+  dat$study <- study_key(dat$study)
+  dat[dat$study %in% adult_study_ids, , drop = FALSE]
+}
+overview <- keep_adult(overview)
 
 # ============================================================
 # DATA QUALITY
@@ -65,27 +70,11 @@ data_quality_path <- "data/dashboard_data_quality.csv"
 dataset_data_quality_path <- "data/dashboard_dataset_data_quality.csv"
 
 if (!file.exists(data_quality_path)) {
-  stop(
-    paste0(
-      "The study-level dashboard data quality CSV was not found.\n\n",
-      "Run the rolls-metadata pipeline through Script 08, then copy:\n",
-      "outputs/dashboard_data_quality.csv\n\n",
-      "to:\n",
-      "app/data/dashboard_data_quality.csv"
-    )
-  )
+  stop("Study-level data quality information is unavailable.")
 }
 
 if (!file.exists(dataset_data_quality_path)) {
-  stop(
-    paste0(
-      "The dataset-level dashboard data quality CSV was not found.\n\n",
-      "Run the rolls-metadata pipeline through Script 08, then copy:\n",
-      "outputs/dashboard_dataset_data_quality.csv\n\n",
-      "to:\n",
-      "app/data/dashboard_dataset_data_quality.csv"
-    )
-  )
+  stop("Dataset-level data quality information is unavailable.")
 }
 
 data_quality <- read_csv(
@@ -93,12 +82,14 @@ data_quality <- read_csv(
   show_col_types = FALSE,
   na = c("", "NA")
 )
+data_quality <- keep_adult(data_quality)
 
 dataset_data_quality <- read_csv(
   dataset_data_quality_path,
   show_col_types = FALSE,
   na = c("", "NA")
 )
+dataset_data_quality <- keep_adult(dataset_data_quality)
 
 variable_completeness_path <- "data/dashboard_variable_completeness.csv"
 
@@ -117,6 +108,7 @@ variable_completeness <- read_csv(
   show_col_types = FALSE,
   na = c("", "NA")
 )
+variable_completeness <- keep_adult(variable_completeness)
 
 variable_completeness_required <- c(
   "study",
@@ -147,7 +139,7 @@ if (length(variable_completeness_missing) > 0) {
 variable_completeness <- variable_completeness %>%
   mutate(
     study = as.character(study),
-    study_display = str_to_title(str_replace_all(study, "_", " "))
+    study_display = study_name(study)
   )
 
 dataset_explorer_study_choices <- sort(unique(variable_completeness$study_display))
@@ -208,7 +200,7 @@ if (length(dataset_data_quality_missing) > 0) {
 data_quality <- data_quality %>%
   mutate(
     study = as.character(study),
-    study_display = str_to_title(str_replace_all(study, "_", " ")),
+    study_display = study_name(study),
     `Data group` = factor(
       `Data group`,
       levels = c(
@@ -238,7 +230,7 @@ data_quality <- data_quality %>%
 dataset_data_quality <- dataset_data_quality %>%
   mutate(
     study = as.character(study),
-    study_display = str_to_title(str_replace_all(study, "_", " "))
+    study_display = study_name(study)
   ) %>%
   filter(
     !str_detect(
@@ -443,12 +435,14 @@ questionnaire_choices <- questionnaire_choices[
   questionnaire_choices %in% names(overview)
 ]
 
+if (!"dashboard_name" %in% names(overview)) overview$dashboard_name <- NA_character_
+
 overview <- overview %>%
   filter(!is.na(study) & nzchar(str_trim(as.character(study)))) %>%
   mutate(
     study = as.character(study),
     dataset = as.character(dataset),
-    study_display = str_to_title(str_replace_all(study, "_", " ")),
+    study_display = study_name(study),
     dataset_display = if_else(
       is.na(dataset) | !nzchar(str_trim(dataset)),
       "",
@@ -718,11 +712,59 @@ numeric_variables <- setdiff(
 )
 
 
-# This lookup is written so additional datasets can be added later.
-study_lookup <- list(
-  "Sociofeed 1990" = sociofeed,
-  "Wholes vs Parts 1988" = wholevparts
-)
+# Load only files explicitly listed in the exported manifest.
+# Each label includes the study and dataset to distinguish repeated filenames.
+manifest <- manifest %>% distinct(destination, .keep_all = TRUE)
+manifest$path <- file.path("data", manifest$destination)
+manifest$label <- make.unique(paste(study_name(manifest$study), manifest$Dataset, sep = " — "))
+load_manifest_dataset <- function(path) {
+  if (!file.exists(path)) return(NULL)
+  tryCatch(standardize_cond_label(read_csv(path, show_col_types = FALSE,
+                                           col_types = cols(.default = col_character()), na = c("", "NA"))),
+           error = function(e) { warning("Cannot read ", path, ": ", conditionMessage(e)); NULL })
+}
+study_lookup <- setNames(lapply(manifest$path, load_manifest_dataset), manifest$label)
+study_lookup <- Filter(Negate(is.null), study_lookup)
+if (!length(study_lookup)) warning("No manifest datasets could be loaded.")
+
+# Shared, manifest-driven specialized explorers.
+explorer_group <- function(dat) {
+  if (!"cond_label" %in% names(dat)) dat$cond_label <- rep("All observations", nrow(dat))
+  dat$cond_label <- as.character(dat$cond_label)
+  dat$cond_label[is.na(dat$cond_label) | dat$cond_label == ""] <- "Unspecified"
+  dat
+}
+prepost_pairs <- function(dat) {
+  vars <- numeric_like_variables(dat)
+  pre <- vars[grepl("(^pre_|_pre$)", vars, ignore.case = TRUE)]
+  post <- vars[grepl("(^post_|_post$)", vars, ignore.case = TRUE)]
+  stem <- function(x) sub("_(pre|post)$", "", sub("^(pre|post)_", "", tolower(x)))
+  # Exclude packaging weights and other non-rating measurements.
+  pre <- pre[grepl("hunger|full|desire|eat|thirst|alert|anxi|relax|tense|sleep|nause|taste|appearance|pros|satiet|pleasant|liking|palat|satisf", stem(pre))]
+  idx <- match(stem(pre), stem(post))
+  keep <- !is.na(idx) & !duplicated(stem(pre))
+  pre <- pre[keep]; post <- post[idx[keep]]
+  usable <- vapply(seq_along(pre), function(i) any(is.finite(numeric_values(dat[[pre[i]]])) & is.finite(numeric_values(dat[[post[i]]]))), logical(1))
+  tibble(Measure = make.unique(str_to_title(gsub("_", " ", stem(pre[usable])))), Pre = pre[usable], Post = post[usable])
+}
+nutrition_vars <- function(dat) {
+  v <- numeric_like_variables(dat)
+  v[grepl("(^|_)(kcal|cal|calories|energy|kj|protein|pro|fat|cho|carb|carbs|carbohydrate|carbohydrates|fiber|fibre|sugar|sodium)(_|$)", v, ignore.case = TRUE) &
+      !grepl("knowledge|avoidance|preference|belief|body_fat|question|rating|percentile", v, ignore.case = TRUE)]
+}
+prepost_catalog <- lapply(study_lookup, prepost_pairs)
+nutrition_catalog <- lapply(study_lookup, nutrition_vars)
+prepost_catalog <- Filter(function(x) nrow(x) > 0, prepost_catalog)
+nutrition_catalog <- Filter(function(x) length(x) > 0, nutrition_catalog)
+explorer_studies <- function(catalog) {
+  ids <- unique(manifest$study[match(names(catalog), manifest$label)])
+  setNames(ids, study_name(ids))
+}
+explorer_datasets <- function(catalog, id) {
+  keys <- names(catalog)
+  keys <- keys[manifest$study[match(keys, manifest$label)] == id]
+  setNames(keys, manifest$Dataset[match(keys, manifest$label)])
+}
 
 all_dataset_variables <- sort(unique(unlist(
   lapply(study_lookup, names),
@@ -852,15 +894,7 @@ ui <- navbarPage(
   tabPanel(
     "Home",
     fluidPage(
-      tags$div(
-        style = "margin: 18px 0 0 18px;",
-        tags$a(
-          href = "https://penn-state-rolls-collection.github.io/rolls-data-explorer/",
-          class = "btn btn-default",
-          style = "color: #005b8f; border-color: #005b8f; font-weight: 700;",
-          "← Back to Rolls Collection"
-        )
-      ),
+      tags$a(href = "https://penn-state-rolls-collection.github.io/rolls-data-explorer/", "← Back", class = "rolls-back-button btn btn-default", style = "margin-top: 14px; margin-bottom: 8px;"),
       div(
         class = "home-hero",
         fluidRow(
@@ -883,10 +917,18 @@ ui <- navbarPage(
                 "of Human Ingestive Behavior. The collection includes information on ",
                 "study design, participants, questionnaires, eating behavior, and food intake."
               ),
-              p(
-                "Use the Study Overview tab to find studies with particular characteristics. ",
-                "The other tabs provide more detailed ways to explore the datasets currently ",
-                "included in the dashboard."
+              h3("Explore the Rolls Collection"),
+              tags$ul(
+                tags$li(tags$strong(tags$a(href = "https://penn-state-rolls-collection.github.io/rolls-data-explorer/", "Collection Overview: ")), "Use this dashboard to browse studies across the full Rolls Collection, review data quality, and identify available datasets and variables."),
+                tags$li(
+                  tags$strong("View studies in detail: "),
+                  tags$a(
+                    href = "https://penn-state-rolls-collection.github.io/adult-portion-size/",
+                    target = "_blank",
+                    rel = "noopener noreferrer",
+                    "Adult Portion Size"
+                  )
+                )
               ),
               tags$a(
                 href = "https://scholarsphere.psu.edu/resources/52cfbdb6-d420-4a5c-a85a-4e5aa099e519",
@@ -929,21 +971,22 @@ ui <- navbarPage(
   tabPanel(
     "README",
     fluidPage(
-      h2(class = "tab-page-title", "README"),
+      h2(class = "tab-page-title", "README: Adult Portion Size"),
       p(
-        "This page provides a guide to the Rolls Collection dashboard, including how to navigate the dashboard, ",
-        "how to use the Study Overview filters, and what information is available on each tab."
+        "This dashboard focuses on studies assigned to Adult Portion Size within the Rolls Collection. ",
+        "Use this guide to identify relevant studies, assess data completeness, and explore available participant-level data."
       ),
       
       tags$hr(),
       
       h3("How to use the dashboard"),
       p(
-        "A useful place to start is the Study Overview tab. Use its filters to identify studies with the characteristics, ",
+        "A useful place to start is the Study Overview tab, which lists the studies assigned to Adult Portion Size. Use its filters to identify studies with the characteristics, ",
         "measures, or questionnaires you are interested in. Click a study name to open the Data Quality tab with that study selected. ",
-        "From there, use the explorer tabs to look more closely at datasets and variables currently available in the dashboard."
+        "Use Dataset Explorer to identify available variables. Interactive plots are available for datasets containing suitable numeric measurements."
       ),
       
+      p("Studies may also appear in other category dashboards. To browse the entire collection, return to the ", tags$a(href = "https://penn-state-rolls-collection.github.io/rolls-data-explorer/", "Collection Overview"), "."),
       h3("Study Overview"),
       p(
         "The Study Overview tab can be searched by study name, dataset, location, year, or DOI. ",
@@ -970,13 +1013,13 @@ ui <- navbarPage(
       h4("Demographic variables"),
       p(
         "The demographic filters identify studies containing the selected participant characteristics. ",
-        "The dashboard currently checks for age, sex, race, socioeconomic status, and BMI when those fields are available."
+        "These characteristics include age, sex, race, socioeconomic status, and BMI."
       ),
       
       h4("Macronutrients"),
       p(
         "The macronutrient filter identifies whether a study contains macronutrient information. ",
-        "The Study Overview data currently checks carbohydrate, fat, protein, and fiber intake fields when available."
+        "The filter includes carbohydrate, fat, protein, and fiber intake measures."
       ),
       
       h4("Questionnaires and related measures"),
@@ -1036,7 +1079,7 @@ ui <- navbarPage(
       
       h3("Data Quality"),
       p(
-        "The Data Quality tab summarizes missingness and completeness for a selected study. ",
+        "The Data Quality tab summarizes missingness and completeness for a selected Adult Portion Size study. These metrics describe data availability, not scientific validity. ",
         "The study-level table summarizes the study overall and by data group, while the dataset-level table provides ",
         "a separate summary for each individual CSV dataset contributing to the study."
       ),
@@ -1057,35 +1100,35 @@ ui <- navbarPage(
       h3("Dataset Explorer"),
       p(
         "The Dataset Explorer can be used in two ways. Browse a dataset by selecting a study and dataset to view its variables ",
-        "and completeness, or search for a variable to see every study and dataset in the collection where that variable appears."
+        "and completeness, or search for a variable to see assigned Adult Portion Size studies and datasets where that variable appears."
       ),
       
-      h3("Variable Explorer"),
-      p(
+      if (length(study_lookup)) h3("Variable Explorer"),
+      if (length(study_lookup)) p(
         "The Variable Explorer is used to examine a numeric variable within a selected dataset. ",
         "It displays the variable distribution and a summary by condition."
       ),
       
-      h3("Pre/Post Explorer"),
-      p(
-        "The Pre/Post Explorer compares available pre- and post-meal ratings. ",
-        "Select a measure to view the change from before to after the meal and the average change by eating condition."
+      if (length(prepost_catalog)) h3("Pre/Post Explorer"),
+      if (length(study_lookup)) p(
+        "The Pre/Post Explorer compares paired pre- and post-measurements. ",
+        "Select a measure to view the distribution of changes and summary statistics by condition."
       ),
       
-      h3("Nutrition Explorer"),
-      p(
-        "The Nutrition Explorer summarizes nutrition and food information currently available in the dashboard. ",
-        "Users can select nutrition variables for a summary across foods or select an individual food to view its available nutrition values."
+      if (length(nutrition_catalog)) h3("Nutrition Explorer"),
+      if (length(study_lookup)) p(
+        "The Nutrition Explorer summarizes nutrient and energy measurements within selected datasets. ",
+        "Select nutrition variables or a food-related variable group to view descriptive summaries."
       ),
       
       tags$hr(),
       
       h3("Recommended navigation"),
       tags$ol(
-        tags$li("Use Study Overview to identify studies that match your interests."),
+        tags$li("Use Study Overview to identify adult portion-size studies that match your interests."),
         tags$li("Click a study name to review its Data Quality information."),
-        tags$li("Use Dataset Explorer to identify datasets and variables currently available in the dashboard."),
-        tags$li("Use Variable Explorer, Pre/Post Explorer, or Nutrition Explorer when you want to examine the measures supported by those tabs in more detail.")
+        tags$li("Use Dataset Explorer to identify datasets and variables."),
+        tags$li("Use Variable Explorer to examine distributions of available numeric measures.")
       ),
       
       p(
@@ -1283,14 +1326,14 @@ ui <- navbarPage(
           selectInput(
             inputId = "explorer_dataset",
             label = "Choose a dataset:",
-            choices = names(study_lookup),
+            choices = split(names(study_lookup), study_name(manifest$study[match(names(study_lookup), manifest$label)])),
             selected = names(study_lookup)[1]
           ),
           selectInput(
             inputId = "selected_variable",
             label = "Choose a numeric variable:",
-            choices = numeric_variables,
-            selected = numeric_variables[1]
+            choices = if (length(study_lookup)) setdiff(numeric_like_variables(study_lookup[[1]]), c("id", "cond_label")) else character(0),
+            selected = NULL
           )
         ),
         mainPanel(
@@ -1306,78 +1349,37 @@ ui <- navbarPage(
     "Pre/Post Explorer",
     fluidPage(
       h2(class = "tab-page-title", "Pre/Post Explorer"),
-      p(
-        "Use this tab to compare available pre- and post-meal ratings. ",
-        "Choose a measure to view the change from before to after the meal and the average change by eating condition."
-      ),
-      sidebarLayout(
-        sidebarPanel(
-          selectInput(
-            inputId = "prepost_measure",
-            label = "Choose a pre/post rating:",
-            choices = sociofeed_prepost$Measure,
-            selected = if (nrow(sociofeed_prepost) > 0) {
-              sociofeed_prepost$Measure[1]
-            } else {
-              character(0)
-            }
-          )
-        ),
-        mainPanel(
-          plotOutput("prepost_plot", height = "520px"),
-          h3("Average change by eating condition"),
-          DTOutput("prepost_summary")
-        )
-      )
+      p("Explore changes between paired pre- and post-measurements within a dataset. Changes are calculated as post minus pre in the original measurement units."),
+      sidebarLayout(sidebarPanel(
+        selectInput("pp_study", "Choose a study:", explorer_studies(prepost_catalog)),
+        selectInput("pp_dataset", "Choose a dataset:", character(0)),
+        selectInput("prepost_measure", "Choose a pre/post rating:", character(0))
+      ), mainPanel(textOutput("pp_columns"), plotOutput("prepost_plot", height = "520px"),
+                   h3("Change by condition"), DTOutput("prepost_summary")))
     )
   ),
-  
   tabPanel(
     "Nutrition Explorer",
     fluidPage(
       h2(class = "tab-page-title", "Nutrition Explorer"),
-      p(
-        "Use this tab to explore nutrition and food information available in the dashboard. ",
-        "Select one or more nutrition variables for a summary across foods, or choose an individual food to view its available nutrition values."
-      ),
-      fluidRow(
-        column(
-          width = 6,
-          wellPanel(
-            selectizeInput(
-              inputId = "nutrition_variables",
-              label = "Choose one or more nutrition variables:",
-              choices = nutrition_choices,
-              selected = head(unname(nutrition_choices), 3),
-              multiple = TRUE
-            )
-          ),
-          DTOutput("nutrition_summary")
-        ),
-        column(
-          width = 6,
-          wellPanel(
-            selectInput(
-              inputId = "selected_food",
-              label = "Choose a food:",
-              choices = food_choices,
-              selected = if (length(food_choices) > 0) {
-                unname(food_choices)[1]
-              } else {
-                character(0)
-              }
-            )
-          ),
-          DTOutput("food_summary")
-        )
-      )
+      p("Explore nutrient and energy measurements within a selected dataset. Values are summarized in their original units, with intake and composition kept separate."),
+      sidebarLayout(sidebarPanel(
+        selectInput("nut_study", "Choose a study:", explorer_studies(nutrition_catalog)),
+        selectInput("nut_dataset", "Choose a dataset:", character(0)),
+        selectizeInput("nutrition_variables", "Choose nutrition variables:", character(0), multiple = TRUE),
+        selectInput("selected_food", "Choose a food or variable prefix:", character(0))
+      ), mainPanel(h3("Nutrition summary"), DTOutput("nutrition_summary"),
+                   h3("Food or prefix summary"), DTOutput("food_summary")))
     )
-  ),
-  
-  
+  )
 )
 
 server <- function(input, output, session) {
+  
+  session$onFlushed(function() {
+    
+    if (!length(study_lookup)) hideTab("main_navigation", "Variable Explorer", session = session)
+  }, once = TRUE)
   
   # Keep the selected dashboard tab in the URL for shareable direct links.
   # The Data Quality tab uses its existing internal value, "data_quality".
@@ -1427,17 +1429,19 @@ server <- function(input, output, session) {
       x
     }
     
-    clicked_normalized <- normalize_study_name(clicked_study)
+    clicked_normalized <- normalize_study_name(study_name(clicked_study))
     choice_normalized <- vapply(
       data_quality_study_choices,
       normalize_study_name,
       character(1)
     )
     
-    distances <- adist(clicked_normalized, choice_normalized)
-    matched_study <- data_quality_study_choices[
-      which.min(distances[1, ])
-    ]
+    matched_index <- match(clicked_normalized, choice_normalized)
+    if (is.na(matched_index)) {
+      showNotification("Data Quality is not available for this study.", type = "warning")
+      return()
+    }
+    matched_study <- data_quality_study_choices[matched_index]
     
     cat(
       "Clicked:", clicked_study,
@@ -1537,12 +1541,13 @@ server <- function(input, output, session) {
       transmute(
         Study = paste0(
           '<a href="#" class="study-quality-link" data-study="',
-          htmltools::htmlEscape(study_display, attribute = TRUE),
+          htmltools::htmlEscape(study, attribute = TRUE),
           '">',
           htmltools::htmlEscape(study_display),
           '</a>'
         ),
         Dataset = dataset_display,
+        `Physical data` = ifelse(study %in% manifest$study[manifest$label %in% names(study_lookup)], "Available", "Not available"),
         `Sample size` = sample_size,
         `Sample age` = sample_age,
         `Sample sex` = sample_sex,
@@ -1578,7 +1583,7 @@ server <- function(input, output, session) {
     dat <- selected_explorer_data()
     numeric_choices <- setdiff(
       numeric_like_variables(dat),
-      "id"
+      c("id", "cond_label")
     )
     
     updateSelectInput(
@@ -1776,146 +1781,83 @@ server <- function(input, output, session) {
     )
   })
   
+  observeEvent(input$pp_study, {
+    updateSelectInput(session, "pp_dataset", choices = explorer_datasets(prepost_catalog, input$pp_study))
+  })
+  observeEvent(input$pp_dataset, {
+    updateSelectInput(session, "prepost_measure", choices = prepost_catalog[[input$pp_dataset]]$Measure)
+  })
+  pp_pair <- reactive({
+    validate(need(length(prepost_catalog), "No eligible pre/post datasets found."))
+    req(input$pp_dataset, input$prepost_measure)
+    req(input$pp_dataset %in% names(explorer_datasets(prepost_catalog, input$pp_study)) | input$pp_dataset %in% unname(explorer_datasets(prepost_catalog, input$pp_study)))
+    pairs <- prepost_catalog[[input$pp_dataset]]
+    req(input$prepost_measure %in% pairs$Measure)
+    pairs[pairs$Measure == input$prepost_measure, , drop = FALSE]
+  })
+  output$pp_columns <- renderText({
+    p <- pp_pair(); paste("Original columns:", p$Pre, "and", p$Post)
+  })
+  pp_data <- reactive({
+    p <- pp_pair(); dat <- explorer_group(study_lookup[[input$pp_dataset]])
+    pre <- numeric_values(dat[[p$Pre]]); post <- numeric_values(dat[[p$Post]])
+    tibble(cond_label = dat$cond_label, Pre = pre, Post = post, Change = post - pre) %>%
+      filter(is.finite(Pre), is.finite(Post), is.finite(Change))
+  })
   output$prepost_plot <- renderPlot({
-    req(input$prepost_measure)
-    validate(
-      need(
-        nrow(sociofeed_change_long) > 0,
-        "No matching pre/post columns were found in the CSV."
-      )
-    )
-    
-    plot_data <- sociofeed_change_long %>%
-      filter(Measure == input$prepost_measure, !is.na(Change))
-    
-    validate(
-      need(
-        nrow(plot_data) > 0,
-        "No usable values are available for this pre/post measure."
-      )
-    )
-    
-    ggplot(
-      plot_data,
-      aes(x = Change, y = cond_label, fill = cond_label)
-    ) +
-      geom_violin(
-        trim = FALSE,
-        alpha = 0.45,
-        color = "gray35",
-        orientation = "y"
-      ) +
-      geom_point(
-        position = position_jitter(width = 0, height = 0.12),
-        size = 2,
-        alpha = 0.70
-      ) +
-      geom_vline(
-        xintercept = 0,
-        linetype = "dashed"
-      ) +
-      scale_fill_manual(values = condition_palette) +
-      coord_cartesian(xlim = c(-100, 100)) +
-      labs(
-        title = paste(input$prepost_measure, "post minus pre change"),
-        subtitle = "Positive values mean the post-rating was higher than the pre-rating.",
-        x = "Post - pre change",
-        y = NULL
-      ) +
-      plot_theme +
-      theme(legend.position = "none")
+    dat <- pp_data() %>% filter(!is.na(cond_label)) %>%
+      mutate(cond_label = as.character(cond_label))
+    validate(need(nrow(dat) > 0, "No paired numeric observations are available for this selection."))
+    violin_data <- dat %>% group_by(cond_label) %>%
+      filter(n() >= 2) %>% ungroup()
+    groups <- unique(dat$cond_label)
+    ggplot(dat, aes(x = Change, y = cond_label, fill = cond_label)) +
+      geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+      geom_violin(data = violin_data, trim = FALSE, alpha = 0.45,
+                  color = "gray35", orientation = "y") +
+      geom_point(position = position_jitter(width = 0, height = 0.12),
+                 size = 2, alpha = 0.70) +
+      scale_fill_manual(values = setNames(
+        rep(c(blue, orange, sky_blue, bluish_green), length.out = length(groups)),
+        groups
+      )) +
+      labs(title = paste(input$prepost_measure, "post minus pre"),
+           x = "Change (original units)", y = NULL,
+           subtitle = "Each point represents one complete dataset row; dashed line indicates no change.") +
+      plot_theme + theme(legend.position = "none")
   })
-  
   output$prepost_summary <- renderDT({
-    req(input$prepost_measure)
-    
-    summary_table <- sociofeed_change_long %>%
-      filter(Measure == input$prepost_measure) %>%
-      group_by(cond_label) %>%
-      summarise(
-        n = sum(!is.na(Change)),
-        Mean_Change = round(safe_stat(Change, mean), 2),
-        Median_Change = round(safe_stat(Change, median), 2),
-        SD_Change = round(safe_stat(Change, sd), 2),
-        .groups = "drop"
-      )
-    
-    datatable(
-      summary_table,
-      rownames = FALSE,
-      options = list(dom = "t")
-    )
+    datatable(pp_data() %>% group_by(cond_label) %>% summarise(
+      n_pairs = n(), Mean_Pre = round(mean(Pre), 2), Mean_Post = round(mean(Post), 2),
+      Mean_Change = round(mean(Change), 2), Median_Change = round(median(Change), 2),
+      SD_Change = round(sd(Change), 2), .groups = "drop"), rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
   })
-  
-  
+  food_prefix <- function(v) sub("_(kcal|cal|calories|energy|kj|protein|pro|fat|cho|carb|carbs|carbohydrate|carbohydrates|fiber|fibre|sugar|sodium)(_[a-z]+)?$", "", v, ignore.case = TRUE)
+  observeEvent(input$nut_study, {
+    updateSelectInput(session, "nut_dataset", choices = explorer_datasets(nutrition_catalog, input$nut_study))
+  })
+  observeEvent(input$nut_dataset, {
+    v <- nutrition_catalog[[input$nut_dataset]]
+    updateSelectizeInput(session, "nutrition_variables", choices = v, selected = head(v, 3))
+    updateSelectInput(session, "selected_food", choices = sort(unique(food_prefix(v))))
+  })
+  nut_data <- reactive({
+    validate(need(length(nutrition_catalog), "No eligible nutrition datasets found."))
+    req(input$nut_dataset, input$nut_study)
+    req(input$nut_dataset %in% unname(explorer_datasets(nutrition_catalog, input$nut_study)))
+    dat <- explorer_group(study_lookup[[input$nut_dataset]])
+    dat %>% mutate(across(all_of(nutrition_catalog[[input$nut_dataset]]), numeric_values))
+  })
   output$nutrition_summary <- renderDT({
-    req(input$nutrition_variables)
-    
-    datatable(
-      summary_by_variable(sociofeed, input$nutrition_variables),
-      filter = "top",
-      rownames = FALSE,
-      options = list(pageLength = 10, scrollX = TRUE)
-    )
+    dat <- nut_data(); v <- intersect(input$nutrition_variables, nutrition_catalog[[input$nut_dataset]])
+    validate(need(length(v), "Select at least one nutrition variable."))
+    datatable(summary_by_variable(dat, v), rownames = FALSE, filter = "top", options = list(pageLength = 10, scrollX = TRUE))
   })
-  
   output$food_summary <- renderDT({
-    req(input$selected_food)
-    
-    selected_food <- input$selected_food
-    metric_variables <- paste0(
-      selected_food,
-      unname(food_metric_suffixes)
-    )
-    
-    metric_variables <- metric_variables[
-      metric_variables %in% names(sociofeed)
-    ]
-    
-    validate(
-      need(
-        length(metric_variables) > 0,
-        "No matching food variables were found."
-      )
-    )
-    
-    food_summary <- map_dfr(metric_variables, function(variable) {
-      suffix_position <- match(
-        variable,
-        paste0(selected_food, unname(food_metric_suffixes))
-      )
-      
-      metric_name <- names(food_metric_suffixes)[suffix_position]
-      
-      sociofeed %>%
-        group_by(cond_label) %>%
-        summarise(
-          Food = str_to_title(str_replace_all(selected_food, "_", " 
-      .tab-page-title {
-        color: #1E407C;
-        font-size: 28px;
-        font-weight: 700;
-        line-height: 1.2;
-        margin-top: 10px;
-        margin-bottom: 18px;
-      }
-")),
-          Metric = metric_name,
-          Variable = variable,
-          n = sum(!is.na(.data[[variable]])),
-          Mean = round(safe_stat(.data[[variable]], mean), 2),
-          Median = round(safe_stat(.data[[variable]], median), 2),
-          SD = round(safe_stat(.data[[variable]], sd), 2),
-          Missing = sum(is.na(.data[[variable]])),
-          .groups = "drop"
-        )
-    })
-    
-    datatable(
-      food_summary,
-      rownames = FALSE,
-      options = list(pageLength = 10, scrollX = TRUE)
-    )
+    dat <- nut_data(); req(input$selected_food)
+    v <- nutrition_catalog[[input$nut_dataset]]; v <- v[food_prefix(v) == input$selected_food]
+    validate(need(length(v), "Select an available food or prefix."))
+    datatable(summary_by_variable(dat, v), rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE))
   })
   
   quality_selected <- reactive({
@@ -2069,5 +2011,6 @@ server <- function(input, output, session) {
 }
 
 shinyApp(ui = ui, server = server)
+
 
 
