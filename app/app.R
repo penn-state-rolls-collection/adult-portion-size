@@ -1265,7 +1265,7 @@ ui <- navbarPage(
         "followed by a breakdown for the individual datasets that contribute to that study."
       ),
       wellPanel(
-        selectInput(
+        selectizeInput(
           inputId = "quality_study",
           label = "Choose a study:",
           choices = data_quality_study_choices,
@@ -1336,7 +1336,7 @@ ui <- navbarPage(
       fluidRow(
         column(
           width = 5,
-          selectInput(
+          selectizeInput(
             inputId = "directory_study",
             label = "Choose a study:",
             choices = dataset_explorer_study_choices,
@@ -1345,7 +1345,7 @@ ui <- navbarPage(
         ),
         column(
           width = 7,
-          selectInput(
+          selectizeInput(
             inputId = "directory_dataset",
             label = "Choose a dataset:",
             choices = character(0)
@@ -1384,21 +1384,27 @@ ui <- navbarPage(
       h2(class = "tab-page-title", "Variable Explorer"),
       p(
         "Use this tab to examine the distribution of a numeric variable within a selected dataset. ",
-        "Choose a dataset and variable to view its distribution and a summary by condition."
+        "Choose a study, dataset, and variable to view its distribution and a summary by condition."
       ),
       sidebarLayout(
         sidebarPanel(
-          selectInput(
+          selectizeInput(
+            inputId = "explorer_study",
+            label = "Choose a study:",
+            choices = explorer_studies(study_lookup),
+            options = list(placeholder = "Search for a study")
+          ),
+          selectizeInput(
             inputId = "explorer_dataset",
             label = "Choose a dataset:",
-            choices = split(names(study_lookup), study_name(manifest$study[match(names(study_lookup), manifest$label)])),
-            selected = names(study_lookup)[1]
+            choices = character(0),
+            options = list(placeholder = "Search for a dataset")
           ),
-          selectInput(
+          selectizeInput(
             inputId = "selected_variable",
             label = "Choose a numeric variable:",
-            choices = if (length(study_lookup)) setdiff(numeric_like_variables(study_lookup[[1]]), c("id", "cond_label")) else character(0),
-            selected = NULL
+            choices = character(0),
+            options = list(placeholder = "Search for a numeric variable")
           )
         ),
         mainPanel(
@@ -1417,9 +1423,9 @@ ui <- navbarPage(
       h2(class = "tab-page-title", "Pre/Post Explorer"),
       p("Explore changes between paired pre- and post-measurements within a dataset. Changes are calculated as post minus pre in the original measurement units."),
       sidebarLayout(sidebarPanel(
-        selectInput("pp_study", "Choose a study:", explorer_studies(prepost_catalog)),
-        selectInput("pp_dataset", "Choose a dataset:", character(0)),
-        selectInput("prepost_measure", "Choose a pre/post rating:", character(0))
+        selectizeInput("pp_study", "Choose a study:", explorer_studies(prepost_catalog)),
+        selectizeInput("pp_dataset", "Choose a dataset:", character(0)),
+        selectizeInput("prepost_measure", "Choose a pre/post rating:", character(0))
       ), mainPanel(textOutput("pp_columns"), plotOutput("prepost_plot", height = "520px"),
                    h3("Change by condition"), DTOutput("prepost_summary")))
     )
@@ -1431,10 +1437,10 @@ ui <- navbarPage(
       h2(class = "tab-page-title", "Nutrition Explorer"),
       p("Explore nutrient and energy measurements within a selected dataset. Values are summarized in their original units, with intake and composition kept separate."),
       sidebarLayout(sidebarPanel(
-        selectInput("nut_study", "Choose a study:", explorer_studies(nutrition_catalog)),
-        selectInput("nut_dataset", "Choose a dataset:", character(0)),
+        selectizeInput("nut_study", "Choose a study:", explorer_studies(nutrition_catalog)),
+        selectizeInput("nut_dataset", "Choose a dataset:", character(0)),
         selectizeInput("nutrition_variables", "Choose nutrition variables:", character(0), multiple = TRUE),
-        selectInput("selected_food", "Choose a food or variable prefix:", character(0))
+        selectizeInput("selected_food", "Choose a food or variable prefix:", character(0))
       ), mainPanel(h3("Nutrition summary"), DTOutput("nutrition_summary"),
                    h3("Food or prefix summary"), DTOutput("food_summary")))
     )
@@ -1553,7 +1559,7 @@ server <- function(input, output, session) {
       "\n\n"
     )
     
-    updateSelectInput(
+    updateSelectizeInput(
       session = session,
       inputId = "quality_study",
       choices = data_quality_study_choices,
@@ -1678,19 +1684,26 @@ server <- function(input, output, session) {
     )
   })
   
+  observeEvent(input$explorer_study, {
+    choices <- explorer_datasets(study_lookup, input$explorer_study)
+    updateSelectizeInput(session, "explorer_dataset", choices = choices,
+                         selected = if (length(choices)) unname(choices[1]) else character(0))
+  }, ignoreInit = FALSE)
+  
   selected_explorer_data <- reactive({
-    req(input$explorer_dataset)
+    req(input$explorer_study, input$explorer_dataset)
+    req(input$explorer_dataset %in% unname(explorer_datasets(study_lookup, input$explorer_study)))
     study_lookup[[input$explorer_dataset]]
   })
   
-  observeEvent(input$explorer_dataset, {
+  observeEvent(list(input$explorer_study, input$explorer_dataset), {
     dat <- selected_explorer_data()
     numeric_choices <- setdiff(
       numeric_like_variables(dat),
       c("id", "cond_label")
     )
     
-    updateSelectInput(
+    updateSelectizeInput(
       session,
       "selected_variable",
       choices = numeric_choices,
@@ -1712,7 +1725,7 @@ server <- function(input, output, session) {
       dataset_choices
     )
     
-    updateSelectInput(
+    updateSelectizeInput(
       session,
       "directory_dataset",
       choices = dataset_choices_with_all,
@@ -1886,10 +1899,10 @@ server <- function(input, output, session) {
   })
   
   observeEvent(input$pp_study, {
-    updateSelectInput(session, "pp_dataset", choices = explorer_datasets(prepost_catalog, input$pp_study))
+    updateSelectizeInput(session, "pp_dataset", choices = explorer_datasets(prepost_catalog, input$pp_study))
   })
   observeEvent(input$pp_dataset, {
-    updateSelectInput(session, "prepost_measure", choices = prepost_catalog[[input$pp_dataset]]$Measure)
+    updateSelectizeInput(session, "prepost_measure", choices = prepost_catalog[[input$pp_dataset]]$Measure)
   })
   pp_pair <- reactive({
     validate(need(length(prepost_catalog), "No eligible pre/post datasets found."))
@@ -1938,12 +1951,12 @@ server <- function(input, output, session) {
   })
   food_prefix <- function(v) sub("_(kcal|cal|calories|energy|kj|protein|pro|fat|cho|carb|carbs|carbohydrate|carbohydrates|fiber|fibre|sugar|sodium)(_[a-z]+)?$", "", v, ignore.case = TRUE)
   observeEvent(input$nut_study, {
-    updateSelectInput(session, "nut_dataset", choices = explorer_datasets(nutrition_catalog, input$nut_study))
+    updateSelectizeInput(session, "nut_dataset", choices = explorer_datasets(nutrition_catalog, input$nut_study))
   })
   observeEvent(input$nut_dataset, {
     v <- nutrition_catalog[[input$nut_dataset]]
     updateSelectizeInput(session, "nutrition_variables", choices = v, selected = head(v, 3))
-    updateSelectInput(session, "selected_food", choices = sort(unique(food_prefix(v))))
+    updateSelectizeInput(session, "selected_food", choices = sort(unique(food_prefix(v))))
   })
   nut_data <- reactive({
     validate(need(length(nutrition_catalog), "No eligible nutrition datasets found."))
@@ -2115,6 +2128,5 @@ server <- function(input, output, session) {
 }
 
 shinyApp(ui = ui, server = server)
-
 
 
