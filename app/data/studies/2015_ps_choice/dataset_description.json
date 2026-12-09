@@ -1,0 +1,41 @@
+{
+	"@context" : "http://schema.org/",
+	"@type" : "Dataset",
+	"name" : "The influence of increasing the size of portion options on portion selection and intake: A 2015 laboratory study",
+	"schemaVersion" : "Psych-DS 0.1.0",
+	"author" : [
+		{
+			"@type" : "Person",
+			"name" : "Alaina L Pearce",
+			"ORCID" : "0000-0003-3157-6566"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Faris M. Zuraikat",
+			"ORCID" : "0000-0002-3851-5099"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Liane S Roe",
+			"ORCID" : "0000-0002-6377-6469"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Gregory J Privitera",
+			"ORCID" : "0000-0001-8587-0475"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Barbara J Rolls",
+			"ORCID" : "0000-0003-2374-1517"
+		}
+	],
+	"temporalCoverage" : "2015",
+	"@software" : {
+		"" : "psychds",
+		"title" : "psychds: Tools for Creating and Validating Psych-DS Datasets",
+		"author" : "Psych-DS Development Team",
+		"year" : "2026",
+		"url" : "https://github.com/psych-ds/psychds-r"
+	}
+}

@@ -1,0 +1,182 @@
+{
+	"@context" : "http://schema.org/",
+	"@type" : "Dataset",
+	"name" : "Does the Size of a Unit of Food affect Intake? A 1988 Laboratory Study",
+	"description" : "This dataset is from a 1998 crossover study examining whether food presentation size influences meal intake and appetite in healthy adults. Men and women without overweight or obesity who were not dieting completed two counterbalanced visits and a follow-up session. At each visit, participants were served the same type of sandwich which was either presented as a full sandwich or cut up into 9 small rectangular pieces. Participants completed visual analog (VAS) scales to rate their hunger, thirst, fullness, desire to eat, and how much they thought they could eat (i.e., prospective consumption). They also rate the pleasantness of the taste and their desire to eat the sandwich before and after the meal. Intake was measured by weighing foods before and after the meal.",
+	"schemaVersion" : "Psych-DS 0.1.0",
+	"author" : [
+		{
+			"@type" : "Person",
+			"name" : "Alaina L Pearce",
+			"ORCID" : "0000-0003-3157-6566"
+		},
+		{
+			"@type" : "Person",
+			"name" : "David J. Shide"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Barbara J Rolls",
+			"ORCID" : "0000-0003-2374-1517"
+		}
+	],
+	"temporalCoverage" : "1988",
+	"@software" : {
+		"" : "psychds",
+		"title" : "psychds: Tools for Creating and Validating Psych-DS Datasets",
+		"author" : "Psych-DS Development Team",
+		"year" : "2026",
+		"url" : "https://github.com/psych-ds/psychds-r"
+	},
+	"General" : {
+		"MissingValueCode" : "All missing values in this dataset are represented by n/a"
+	},
+	"variableMeasured" : [
+		{
+			"name" : "id",
+			"description" : "participant id - note, this was randomly generated in the de-identified data to break any linkage to identifiable information originally collected with the study",
+			"required" : "true",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "cond",
+			"description" : "study condition",
+			"valueReference" : [
+				{
+					"value" : "a",
+					"label" : "whole"
+				},
+				{
+					"value" : "b",
+					"label" : "parts"
+				}
+			],
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "session",
+			"description" : "study session/visit number",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "sandwich_g",
+			"description" : "amount of sandwich consumed",
+			"unitText" : "grams",
+			"minValue" : "86",
+			"maxValue" : "538",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "water_g",
+			"description" : "amount of water consumed",
+			"unitText" : "grams",
+			"minValue" : "81",
+			"maxValue" : "1101",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "sandwich_kcal",
+			"description" : "amount of sandwich consumed",
+			"unitText" : "kcal",
+			"minValue" : "207",
+			"maxValue" : "1290",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "taste_screen",
+			"description" : "visual analog scale rating of taste during screening visit. Prompt: How pleasant is the taste of this food?, Anchors: Not at all, Extremely pleasant",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "desire_eat_screen",
+			"description" : "visual analog scale rating of desire to eat during screening visit. Prompt: How strong is your desire to eat this food?, Anchors: Not at all, Extremely strong",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "hunger_pre",
+			"description" : "visual analog scale rating of hunger prior to sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "thirst_pre",
+			"description" : "visual analog scale rating of thirst prior to sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "fullness_pre",
+			"description" : "visual analog scale rating of fullness prior to sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "much_eat_pre",
+			"description" : "visual analog scale rating of prospective consumption prior to sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "desire_eat_pre",
+			"description" : "visual analog scale rating of desire to eat prior to sandwich meal. Prompt: How strong is your desire to eat this food?, Anchors: Not at all, Extremely strong",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "hunger_post",
+			"description" : "visual analog scale rating of hunger after sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "thirst_post",
+			"description" : "visual analog scale rating of thirst after sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "fullness_post",
+			"description" : "visual analog scale rating of fullness after sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "much_eat_post",
+			"description" : "visual analog scale rating of prospective consumption after sandwich meal",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		},
+		{
+			"name" : "desire_eat_post",
+			"description" : "visual analog scale rating of desire to eat after sandwich meal. Prompt: How strong is your desire to eat this food?, Anchors: Not at all, Extremely strong",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100",
+			"@type" : "PropertyValue"
+		}
+	]
+}

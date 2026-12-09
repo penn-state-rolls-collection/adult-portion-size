@@ -1,0 +1,26 @@
+study,dashboard_name,study_folder,mapping_method,number_of_csv_files,status
+whole_vs_parts,Sandwich Unit Size,1988_whole_vs_parts,exact suffix,1,found
+mac_portion,Macaroni Portion Size,2000_mac_ps,crosswalk,3,found
+chip_ps,Chip Portion Size,,unresolved,0,not found
+edxps,Density Portion Combined,2001_edxps,exact suffix,3,found
+sand_ps,Sandwich Portion Size,2001_sandwich_ps,crosswalk,5,found
+2day_ps,Two-Day Portion Size,,unresolved,0,not found
+cafeteria_ps,Restaurant Portion Size,,unresolved,0,not found
+ps_est,Portion Size Estimation,,unresolved,0,not found
+plate_size,Plate Size Intake,2002_plate_size,exact suffix,3,found
+plate_spoon_size,Plate Spoon Size,,unresolved,0,not found
+buffet_plate_size,Buffet Plate Size,,unresolved,0,not found
+2day_psxed,Two-Day Portion Density,,unresolved,0,not found
+salad_preload,Salad Course Preload,,unresolved,0,not found
+11day_ps,Eleven-Day Portion Size,,unresolved,0,not found
+bev_ps,Beverage Portion Size,,unresolved,0,not found
+veg_add_sub,Vegetable Portion Strategy,,unresolved,0,not found
+entrée_int,Entree Satiety Assessment,2010_edxps_entree,crosswalk,3,found
+ps_susceptibility,Portion Susceptibility Meal,,unresolved,0,not found
+ps_susceptibility_leaps,Trained Portion Susceptibility,,unresolved,0,not found
+portion_choice,Portion Option Choice,2015_ps_choice,crosswalk,3,found
+ps_cost,Meal Cost Portion,,unresolved,0,not found
+ps_togo,Doggy Bag Portion,,unresolved,0,not found
+psxsatiety,Bite Rate Portion,2017_psxsatiety,exact suffix,6,found
+psxvariety,Sequential vs Simultaneous Variety,2022_psxvariety,exact suffix,10,found
+sociofeed_dannys_dinner,Social Facilitation,1990_sociofeed_dannys_dinner,exact suffix,1,found

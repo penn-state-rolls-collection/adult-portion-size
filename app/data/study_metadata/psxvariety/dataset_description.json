@@ -1,0 +1,41 @@
+{
+	"@context" : "http://schema.org/",
+	"@type" : "Dataset",
+	"name" : "Investigating the combined effects of variety and portion size on intake: A 2022 laboratory study",
+	"schemaVersion" : "Psych-DS 0.1.0",
+	"author" : [
+		{
+			"@type" : "Person",
+			"name" : "Alaina L Pearce",
+			"ORCID" : "0000-0003-3157-6566"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Paige M. Cunningham",
+			"ORCID" : "0000-0002-8385-9050"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Liane S Roe",
+			"ORCID" : "0000-0002-6377-6469"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Kathleen L Keller",
+			"ORCID" : "0000-0001-6481-7018"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Barbara J Rolls",
+			"ORCID" : "0000-0003-2374-1517"
+		}
+	],
+	"temporalCoverage" : "2022",
+	"@software" : {
+		"" : "psychds",
+		"title" : "psychds: Tools for Creating and Validating Psych-DS Datasets",
+		"author" : "Psych-DS Development Team",
+		"year" : "2026",
+		"url" : "https://github.com/psych-ds/psychds-r"
+	}
+}

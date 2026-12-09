@@ -143,6 +143,9 @@ canonical_study_labels <- c(
 study_name <- function(x) {
   key <- tolower(trimws(as.character(x)))
   key[key == "mac_protion" & !is.na(key)] <- "mac_portion"
+  key <- sub("^[0-9]{4}_", "", key)
+  aliases <- c(mac_ps = "mac_portion", sandwich_ps = "sand_ps", ps_choice = "portion_choice", sss_age_yogurt = "sss_yogurt", ivig_preload = "iv_ig_preloads", edxps_entree = "entrée_int", eatdis_hourly = "eatdis_vas_hourly")
+  hit <- match(key, names(aliases)); key[!is.na(hit)] <- unname(aliases[hit[!is.na(hit)]])
   label <- unname(canonical_study_labels[key])
   fallback <- str_to_title(str_replace_all(key, "_", " "))
   ifelse(is.na(label) | !nzchar(label), fallback, label)
@@ -817,21 +820,93 @@ numeric_variables <- setdiff(
 manifest <- manifest %>% distinct(destination, .keep_all = TRUE)
 manifest$path <- file.path("data", manifest$destination)
 manifest$label <- make.unique(paste(study_name(manifest$study), manifest$Dataset, sep = " — "))
-load_manifest_dataset <- function(path) {
-  if (!file.exists(path)) return(NULL)
-  tryCatch(standardize_cond_label(read_csv(path, show_col_types = FALSE,
-                                           col_types = cols(.default = col_character()), na = c("", "NA"))),
-           error = function(e) { warning("Cannot read ", path, ": ", conditionMessage(e)); NULL })
+
+# Psych-DS dictionaries are scoped to the study, never shared across studies.
+condition_candidates <- function(dat) {
+  n <- names(dat)
+  unique(c(intersect(c("portion_size", "portion_cond", "ps", "cond_label", "cond", "condition", "ed"), n),
+           n[grepl("(^|_)(cond|condition)(_|$)", n, ignore.case = TRUE)]))
 }
-study_lookup <- setNames(lapply(manifest$path, load_manifest_dataset), manifest$label)
+condition_title <- function(v) {
+  if (v %in% c("portion_size", "portion_cond", "ps")) return("Portion size")
+  if (v == "ed") return("Energy density")
+  if (v %in% c("cond", "cond_label", "condition")) return("Study condition")
+  stringr::str_to_title(gsub("_", " ", v))
+}
+read_study_dictionary <- function(path, study) {
+  candidates <- c(file.path(dirname(dirname(path)), "dataset_description.json"),
+                  file.path("data", "study_metadata", study, "dataset_description.json"))
+  hit <- candidates[file.exists(candidates)]
+  if (length(hit) && requireNamespace("jsonlite", quietly = TRUE)) {
+    doc <- tryCatch(jsonlite::fromJSON(hit[1], simplifyVector = FALSE), error = function(e) NULL)
+    if (!is.null(doc$variableMeasured)) return(doc$variableMeasured)
+  }
+  if (identical(study, "whole_vs_parts")) return(list(list(name = "cond", description = "Sandwich presentation", valueReference = list(list(value = "a", label = "whole"), list(value = "b", label = "parts")))))
+  list()
+}
+apply_dictionary <- function(dat, dictionary) {
+  for (entry in dictionary) {
+    v <- entry$name
+    if (length(v) != 1L || !v %in% names(dat) || !length(entry$valueReference)) next
+    refs <- entry$valueReference
+    if (!is.list(refs) || !all(vapply(refs, is.list, logical(1)))) next
+    codes <- vapply(refs, function(r) if (length(r$value) == 1L) as.character(r$value) else NA_character_, character(1))
+    labels <- vapply(refs, function(r) if (length(r$label) == 1L) as.character(r$label) else NA_character_, character(1))
+    ok <- !is.na(codes) & !is.na(labels) & nzchar(labels)
+    if (!any(ok)) next
+    x <- as.character(dat[[v]]); i <- match(x, codes[ok]); x[!is.na(i)] <- labels[ok][i[!is.na(i)]]
+    dat[[v]] <- factor(x, levels = unique(c(labels[ok], x[!is.na(x)])))
+  }
+  for (v in condition_candidates(dat)) if (!is.factor(dat[[v]])) dat[[v]] <- factor(dat[[v]])
+  attr(dat, "dictionary") <- dictionary
+  dat
+}
+condition_name <- function(dat, v) {
+  for (entry in attr(dat, "dictionary")) {
+    if (identical(entry$name, v) && length(entry$description) == 1L && nzchar(entry$description)) return(entry$description)
+  }
+  condition_title(v)
+}
+condition_choices <- function(dat) {
+  v <- as.character(condition_candidates(dat))
+  if (!length(v)) return(character(0))
+  setNames(v, make.unique(vapply(v, function(x) condition_name(dat, x), character(1))))
+}
+# Only join condition membership from intake when a participant identifier is present.
+# For repeated visits, each participant is represented once per observed condition.
+add_intake_membership <- function(dat, key, study, lookup, manifest) {
+  if (length(condition_candidates(dat))) return(dat)
+  if (!"id" %in% names(dat)) return(dat)
+  keys <- manifest$label[manifest$study == study & grepl("intake", manifest$Dataset, ignore.case = TRUE)]
+  keys <- intersect(keys, names(lookup))
+  if (length(keys) != 1L) return(dat)
+  source <- lookup[[keys[1]]]; vars <- condition_candidates(source)
+  if (!length(vars) || !"id" %in% names(source)) return(dat)
+  v <- vars[1]; join_keys <- intersect(c("id", "session", "visit", "run"), intersect(names(dat), names(source)))
+  membership <- unique(source[, c(join_keys, v), drop = FALSE]); membership <- membership[complete.cases(membership), , drop = FALSE]
+  if (anyDuplicated(dat[join_keys])) return(dat)
+  result <- merge(dat, membership, by = join_keys, all.x = TRUE, sort = FALSE)
+  attr(result, "dictionary") <- c(attr(dat, "dictionary"), attr(source, "dictionary"))
+  result
+}
+load_manifest_dataset <- function(path, study) {
+  if (!file.exists(path)) return(NULL)
+  tryCatch(apply_dictionary(read_csv(path, show_col_types = FALSE,
+                                     col_types = cols(.default = col_character()), na = c("", "NA", "n/a")),
+                            read_study_dictionary(path, study)), error = function(e) { warning(conditionMessage(e)); NULL })
+}
+study_lookup <- setNames(Map(load_manifest_dataset, manifest$path, manifest$study), manifest$label)
 study_lookup <- Filter(Negate(is.null), study_lookup)
 if (!length(study_lookup)) warning("No manifest datasets could be loaded.")
 
 # Shared, manifest-driven specialized explorers.
-explorer_group <- function(dat) {
-  if (!"cond_label" %in% names(dat)) dat$cond_label <- rep("All observations", nrow(dat))
-  dat$cond_label <- as.character(dat$cond_label)
+explorer_group <- function(dat, selected = NULL) {
+  vars <- condition_candidates(dat)
+  v <- if (length(selected) && selected %in% vars) selected else if (length(vars)) vars[1] else NULL
+  title <- if (length(v)) condition_name(dat, v) else "Condition"
+  dat$cond_label <- if (length(v)) as.character(dat[[v]]) else rep("All observations", nrow(dat))
   dat$cond_label[is.na(dat$cond_label) | dat$cond_label == ""] <- "Unspecified"
+  attr(dat, "condition_title") <- title
   dat
 }
 prepost_pairs <- function(dat) {
@@ -863,6 +938,7 @@ explorer_studies <- function(catalog) {
 explorer_datasets <- function(catalog, id) {
   keys <- names(catalog)
   keys <- keys[manifest$study[match(keys, manifest$label)] == id]
+  keys <- keys[order(!grepl("intake", manifest$Dataset[match(keys, manifest$label)], ignore.case = TRUE))]
   setNames(keys, manifest$Dataset[match(keys, manifest$label)])
 }
 
@@ -1078,9 +1154,12 @@ ui <- navbarPage(
               ),
               h3("Explore the Rolls Collection"),
               tags$ul(
-                tags$li(tags$strong("Collection Overview: "), "Use the Collection Overview to browse studies across the full Rolls Collection, review data quality, and identify available datasets and variables."),
+                tags$li(tags$strong(tags$a(href = "https://penn-state-rolls-collection.github.io/rolls-data-explorer/", target = "_blank", rel = "noopener noreferrer", "Collection Overview"), ": "), "Use the Collection Overview to browse studies across the full Rolls Collection, review data quality, and identify available datasets and variables."),
                 tags$li(tags$strong("View studies in detail: "),
-                        "Adult Portion Size, Energy Density, Variety, Sensory-Specific Satiety, and Child Studies. Use the Dashboards menu to open available category dashboards.")
+                        tags$a(href = "https://penn-state-rolls-collection.github.io/adult-portion-size/", target = "_blank", rel = "noopener noreferrer", "Adult Portion Size"),
+                        ", Energy Density, Variety, ",
+                        tags$a(href = "https://penn-state-rolls-collection.github.io/adult-sss/", target = "_blank", rel = "noopener noreferrer", "Sensory-Specific Satiety"),
+                        ", and Child Studies.")
               ),
               tags$a(
                 href = "https://scholarsphere.psu.edu/resources/52cfbdb6-d420-4a5c-a85a-4e5aa099e519",
@@ -1157,10 +1236,10 @@ ui <- navbarPage(
       
       h4("Study methods and sample characteristics"),
       tags$ul(
-        tags$li(tags$strong("Sensory-specific satiety: "), "identifies studies involving sensory-specific satiety."),
+        tags$li(tags$strong(tags$a(href = "https://penn-state-rolls-collection.github.io/adult-sss/", target = "_blank", rel = "noopener noreferrer", "Sensory-specific satiety"), ": "), "identifies studies involving sensory-specific satiety."),
         tags$li(tags$strong("Preload before measured intake: "), "identifies studies that used a preload before measured intake."),
         tags$li(tags$strong("Energy-density manipulation: "), "identifies studies that manipulated energy density."),
-        tags$li(tags$strong("Portion-size manipulation: "), "identifies studies that manipulated portion size."),
+        tags$li(tags$strong(tags$a(href = "https://penn-state-rolls-collection.github.io/adult-portion-size/", target = "_blank", rel = "noopener noreferrer", "Portion-size manipulation"), ": "), "identifies studies that manipulated portion size."),
         tags$li(tags$strong("Volume manipulation: "), "identifies studies that manipulated volume."),
         tags$li(tags$strong("Fat-content manipulation: "), "identifies studies that manipulated fat content."),
         tags$li(tags$strong("Food-form manipulation: "), "identifies studies that manipulated food form."),
@@ -1483,7 +1562,7 @@ ui <- navbarPage(
       rolls_back("variable_explorer"),
       h2(class = "tab-page-title", "Variable Explorer"),
       p(
-        "Use this tab to examine the distribution of a numeric variable within a selected dataset. ",
+        "Use this tab to examine numeric distributions and categorical frequencies within a selected dataset. ",
         "Choose a study, dataset, and variable to view its distribution and a summary by condition."
       ),
       sidebarLayout(
@@ -1502,12 +1581,14 @@ ui <- navbarPage(
           ),
           selectizeInput(
             inputId = "selected_variable",
-            label = "Choose a numeric variable:",
+            label = "Choose a variable:",
             choices = character(0),
-            options = list(placeholder = "Search for a numeric variable")
-          )
+            options = list(placeholder = "Search for a variable")
+          ),
+          selectizeInput("explorer_condition", "Group by condition:", character(0))
         ),
         mainPanel(
+          textOutput("variable_definition"),
           plotOutput("selected_variable_plot", height = "520px"),
           h3("Summary by condition"),
           DTOutput("selected_variable_summary")
@@ -1539,10 +1620,10 @@ ui <- navbarPage(
       sidebarLayout(sidebarPanel(
         selectizeInput("nut_study", "Choose a study:", explorer_studies(nutrition_catalog)),
         selectizeInput("nut_dataset", "Choose a dataset:", character(0)),
-        selectizeInput("nutrition_variables", "Choose nutrition variables:", character(0), multiple = TRUE),
-        selectizeInput("selected_food", "Choose a food or variable prefix:", character(0))
-      ), mainPanel(h3("Nutrition summary"), DTOutput("nutrition_summary"),
-                   h3("Food or prefix summary"), DTOutput("food_summary")))
+        selectizeInput("nut_condition", "Group by condition:", character(0))
+      ), mainPanel(wellPanel(tags$a(href = "#by-food", "By food"), " | ", tags$a(href = "#by-nutrient", "By nutrient")),
+                   tags$div(id = "by-food", h3("By food"), selectizeInput("selected_food", "Choose food or prefix:", character(0)), DTOutput("food_summary")),
+                   tags$div(id = "by-nutrient", h3("By nutrient"), selectizeInput("nutrition_variables", "Choose nutrient or suffix:", character(0)), DTOutput("nutrition_summary"))))
     )
   )
 )
@@ -1793,24 +1874,28 @@ server <- function(input, output, session) {
   selected_explorer_data <- reactive({
     req(input$explorer_study, input$explorer_dataset)
     req(input$explorer_dataset %in% unname(explorer_datasets(study_lookup, input$explorer_study)))
-    study_lookup[[input$explorer_dataset]]
+    dat <- study_lookup[[input$explorer_dataset]]
+    add_intake_membership(dat, input$explorer_dataset, input$explorer_study, study_lookup, manifest)
   })
-  
-  observeEvent(list(input$explorer_study, input$explorer_dataset), {
+  observeEvent(selected_explorer_data(), {
     dat <- selected_explorer_data()
-    numeric_choices <- setdiff(
-      numeric_like_variables(dat),
-      c("id", "cond_label")
-    )
-    
-    updateSelectizeInput(
-      session,
-      "selected_variable",
-      choices = numeric_choices,
-      selected = if (length(numeric_choices) > 0) numeric_choices[1] else character(0)
-    )
+    vars <- setdiff(names(dat), c("id", "session", "visit", "run"))
+    vars <- vars[order(!grepl("intake|_(g|kcal|cal)$", vars, ignore.case = TRUE), vars)]
+    updateSelectizeInput(session, "selected_variable", choices = vars, selected = head(vars, 1))
+    choices <- condition_choices(dat)
+    updateSelectizeInput(session, "explorer_condition", choices = c(choices, "All observations" = "__all__"), selected = if (length(choices)) unname(choices[1]) else "__all__")
   }, ignoreInit = FALSE)
-  
+  variable_group <- reactive({
+    dat <- selected_explorer_data(); v <- input$explorer_condition
+    if (is.null(v) || v == "__all__" || !v %in% names(dat)) return(list(values = rep("All observations", nrow(dat)), title = "Condition"))
+    list(values = as.character(dat[[v]]), title = condition_name(dat, v))
+  })
+  output$variable_definition <- renderText({
+    dat <- selected_explorer_data(); req(input$selected_variable)
+    for (entry in attr(dat, "dictionary")) if (identical(entry$name, input$selected_variable)) return(paste(entry$description, if (length(entry$unitText)) paste0(" (", entry$unitText, ")") else ""))
+    if (grepl("sss|(^|_)(dif|diff|change)(_|$)", input$selected_variable, ignore.case = TRUE) || grepl("sss", input$explorer_dataset, ignore.case = TRUE)) return("Recorded study measure; calculation and direction are study-specific.")
+    ""
+  })
   observeEvent(input$directory_study, {
     req(input$directory_study)
     
@@ -1892,112 +1977,36 @@ server <- function(input, output, session) {
       formatRound(columns = "% complete", digits = 2)
   })
   
+  variable_values <- reactive({
+    dat <- selected_explorer_data(); req(input$selected_variable %in% names(dat)); g <- variable_group()
+    x <- dat[[input$selected_variable]]
+    categorical <- is.factor(x) || input$selected_variable %in% condition_candidates(dat) || !input$selected_variable %in% numeric_like_variables(dat)
+    list(data = tibble(Group = g$values, Value = if (categorical) as.character(x) else numeric_values(x)), categorical = categorical, title = g$title)
+  })
   output$selected_variable_plot <- renderPlot({
-    req(input$selected_variable, input$explorer_dataset)
-    
-    dat <- selected_explorer_data()
-    req(input$selected_variable %in% names(dat))
-    
-    plot_data <- tibble(
-      Value = numeric_values(dat[[input$selected_variable]])
-    )
-    
-    if ("cond_label" %in% names(dat)) {
-      plot_data$Group <- as.character(dat$cond_label)
+    v <- variable_values(); dat <- v$data %>% filter(!is.na(Group), !is.na(Value))
+    validate(need(nrow(dat), "No available observations."))
+    if (v$categorical) {
+      ggplot(dat, aes(x = Value, fill = Group)) + geom_bar(position = "dodge") + coord_flip() +
+        labs(x = input$selected_variable, y = "Observations", fill = v$title) + plot_theme
     } else {
-      plot_data$Group <- "All observations"
+      ggplot(dat, aes(x = Value, y = Group, fill = Group)) +
+        geom_violin(data = dat %>% group_by(Group) %>% filter(n() >= 2) %>% ungroup(), orientation = "y", alpha = .45) +
+        geom_point(position = position_jitter(width = 0, height = .12), alpha = .7) +
+        scale_fill_manual(values = setNames(rep(c(blue, orange, sky_blue, bluish_green), length.out = length(unique(dat$Group))), unique(dat$Group))) +
+        labs(x = input$selected_variable, y = v$title) + plot_theme + theme(legend.position = "none")
     }
-    
-    plot_data <- plot_data %>%
-      filter(!is.na(Value), !is.na(Group))
-    
-    validate(
-      need(
-        nrow(plot_data) >= 2,
-        "This variable does not contain enough usable numeric values for a violin plot."
-      )
-    )
-    
-    ggplot(
-      plot_data,
-      aes(x = Value, y = Group, fill = Group)
-    ) +
-      geom_violin(
-        trim = FALSE,
-        alpha = 0.45,
-        color = "gray35",
-        orientation = "y"
-      ) +
-      geom_point(
-        position = position_jitter(width = 0, height = 0.12),
-        size = 2,
-        alpha = 0.70
-      ) +
-      scale_fill_manual(
-        values = setNames(
-          rep(c(blue, orange, sky_blue, bluish_green), length.out = length(unique(plot_data$Group))),
-          unique(plot_data$Group)
-        )
-      ) +
-      labs(
-        title = paste(input$selected_variable, "-", input$explorer_dataset),
-        subtitle = if ("cond_label" %in% names(dat)) {
-          "Values are shown by condition."
-        } else {
-          "Each point represents one available observation."
-        },
-        x = input$selected_variable,
-        y = NULL
-      ) +
-      plot_theme +
-      theme(legend.position = "none")
   })
-  
   output$selected_variable_summary <- renderDT({
-    req(input$selected_variable, input$explorer_dataset)
-    
-    dat <- selected_explorer_data()
-    req(input$selected_variable %in% names(dat))
-    
-    values <- numeric_values(dat[[input$selected_variable]])
-    
-    if ("cond_label" %in% names(dat)) {
-      summary_data <- tibble(
-        Group = as.character(dat$cond_label),
-        Value = values
-      ) %>%
-        group_by(Group) %>%
-        summarise(
-          n = sum(!is.na(Value)),
-          Mean = round(safe_stat(Value, mean), 2),
-          Median = round(safe_stat(Value, median), 2),
-          SD = round(safe_stat(Value, sd), 2),
-          Min = round(safe_stat(Value, min), 2),
-          Max = round(safe_stat(Value, max), 2),
-          Missing = sum(is.na(Value)),
-          .groups = "drop"
-        )
+    v <- variable_values(); dat <- v$data
+    if (v$categorical) {
+      result <- dat %>% filter(!is.na(Group), !is.na(Value)) %>% count(Group, Value, name = "Count") %>% group_by(Group) %>% mutate(Percent = round(100 * Count / sum(Count), 2)) %>% ungroup()
     } else {
-      summary_data <- tibble(
-        Dataset = input$explorer_dataset,
-        Variable = input$selected_variable,
-        n = sum(!is.na(values)),
-        Mean = round(safe_stat(values, mean), 2),
-        Median = round(safe_stat(values, median), 2),
-        SD = round(safe_stat(values, sd), 2),
-        Min = round(safe_stat(values, min), 2),
-        Max = round(safe_stat(values, max), 2),
-        Missing = sum(is.na(values))
-      )
+      result <- dat %>% group_by(Group) %>% summarise(n = sum(!is.na(Value)), Mean = round(safe_stat(Value, mean), 2), Median = round(safe_stat(Value, median), 2), SD = round(safe_stat(Value, sd), 2), Min = round(safe_stat(Value, min), 2), Max = round(safe_stat(Value, max), 2), Missing = sum(is.na(Value)), .groups = "drop")
     }
-    
-    datatable(
-      summary_data,
-      rownames = FALSE,
-      options = list(dom = "t", scrollX = TRUE)
-    )
+    names(result)[names(result) == "Group"] <- v$title
+    datatable(result, rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
   })
-  
   observeEvent(input$pp_study, {
     updateSelectizeInput(session, "pp_dataset", choices = explorer_datasets(prepost_catalog, input$pp_study))
   })
@@ -2044,37 +2053,45 @@ server <- function(input, output, session) {
       plot_theme + theme(legend.position = "none")
   })
   output$prepost_summary <- renderDT({
-    datatable(pp_data() %>% group_by(cond_label) %>% summarise(
+    result <- pp_data() %>% group_by(cond_label) %>% summarise(
       n_pairs = n(), Mean_Pre = round(mean(Pre), 2), Mean_Post = round(mean(Post), 2),
       Mean_Change = round(mean(Change), 2), Median_Change = round(median(Change), 2),
-      SD_Change = round(sd(Change), 2), .groups = "drop"), rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+      SD_Change = round(sd(Change), 2), .groups = "drop")
+    names(result)[1] <- attr(explorer_group(study_lookup[[input$pp_dataset]]), "condition_title")
+    datatable(result, rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
   })
   food_prefix <- function(v) sub("_(kcal|cal|calories|energy|kj|protein|pro|fat|cho|carb|carbs|carbohydrate|carbohydrates|fiber|fibre|sugar|sodium)(_[a-z]+)?$", "", v, ignore.case = TRUE)
+  nutrient_suffix <- function(v) {
+    prefix <- food_prefix(v); ifelse(prefix == v, v, substring(v, nchar(prefix) + 2L))
+  }
   observeEvent(input$nut_study, {
     updateSelectizeInput(session, "nut_dataset", choices = explorer_datasets(nutrition_catalog, input$nut_study))
   })
   observeEvent(input$nut_dataset, {
     v <- nutrition_catalog[[input$nut_dataset]]
-    updateSelectizeInput(session, "nutrition_variables", choices = v, selected = head(v, 3))
+    updateSelectizeInput(session, "nutrition_variables", choices = sort(unique(nutrient_suffix(v))))
+    updateSelectizeInput(session, "nut_condition", choices = condition_choices(study_lookup[[input$nut_dataset]]))
     updateSelectizeInput(session, "selected_food", choices = sort(unique(food_prefix(v))))
   })
   nut_data <- reactive({
     validate(need(length(nutrition_catalog), "No eligible nutrition datasets found."))
     req(input$nut_dataset, input$nut_study)
     req(input$nut_dataset %in% unname(explorer_datasets(nutrition_catalog, input$nut_study)))
-    dat <- explorer_group(study_lookup[[input$nut_dataset]])
+    dat <- explorer_group(study_lookup[[input$nut_dataset]], input$nut_condition)
     dat %>% mutate(across(all_of(nutrition_catalog[[input$nut_dataset]]), numeric_values))
   })
   output$nutrition_summary <- renderDT({
-    dat <- nut_data(); v <- intersect(input$nutrition_variables, nutrition_catalog[[input$nut_dataset]])
+    dat <- nut_data(); v <- nutrition_catalog[[input$nut_dataset]]; v <- v[nutrient_suffix(v) %in% input$nutrition_variables]
     validate(need(length(v), "Select at least one nutrition variable."))
-    datatable(summary_by_variable(dat, v), rownames = FALSE, filter = "top", options = list(pageLength = 10, scrollX = TRUE))
+    result <- summary_by_variable(dat, v); names(result)[names(result) == "cond_label"] <- attr(dat, "condition_title")
+    datatable(result, rownames = FALSE, filter = "top", options = list(pageLength = 10, scrollX = TRUE))
   })
   output$food_summary <- renderDT({
     dat <- nut_data(); req(input$selected_food)
     v <- nutrition_catalog[[input$nut_dataset]]; v <- v[food_prefix(v) == input$selected_food]
     validate(need(length(v), "Select an available food or prefix."))
-    datatable(summary_by_variable(dat, v), rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE))
+    result <- summary_by_variable(dat, v); names(result)[names(result) == "cond_label"] <- attr(dat, "condition_title")
+    datatable(result, rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE))
   })
   
   quality_selected <- reactive({
@@ -2228,5 +2245,6 @@ server <- function(input, output, session) {
 }
 
 shinyApp(ui = ui, server = server)
+
 
 

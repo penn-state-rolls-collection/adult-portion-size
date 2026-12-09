@@ -1,0 +1,39 @@
+{
+	"@context" : "http://schema.org/",
+	"@type" : "Dataset",
+	"name" : "The influence of portion size on intake of a unit food (sandwich): A 2001 laboratory study",
+	"schemaVersion" : "Psych-DS 0.1.0",
+	"author" : [
+		{
+			"@type" : "Person",
+			"name" : "Alaina L Pearce",
+			"ORCID" : "0000-0003-3157-6566"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Barbara J Rolls",
+			"ORCID" : "0000-0003-2374-1517"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Liane S Roe",
+			"ORCID" : "0000-0002-6377-6469"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Jennifer S Meengs"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Denise E Wall"
+		}
+	],
+	"temporalCoverage" : "2001",
+	"@software" : {
+		"" : "psychds",
+		"title" : "psychds: Tools for Creating and Validating Psych-DS Datasets",
+		"author" : "Psych-DS Development Team",
+		"year" : "2026",
+		"url" : "https://github.com/psych-ds/psychds-r"
+	}
+}

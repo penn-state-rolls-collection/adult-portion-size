@@ -1,0 +1,925 @@
+{
+	"@context" : "http://schema.org/",
+	"@type" : "Dataset",
+	"name" : "Social Context and Meal Intake in Healthy Adults: Data from a 1990 Group Eating Study",
+	"description" : "This dataset is from a 1990 crossover study examining how social context influences meal intake in healthy adults. Men and women without overweight or obesity completed two visits to the lab during which they either ate dinner alone or with three other individuals matched on gender and eating restraint. For the group condition, it was randomly assigned whether the other individuals were known friends or strangers. Participants were categorized as having heigh eating restraint or no using the Eating Inventory. Visual analog scales (VAS) were used to rate current mood, arousal state, hunger, thirst, fullness, and how much they thought they could eat (i.e., prospective consumption) before and after each meal. Participants were then presented with a spaghetti meal and water. Intake was measured by weighing foods before and after the meal.",
+	"schemaVersion" : "Psych-DS 0.1.0",
+	"author" : [
+		{
+			"@type" : "Person",
+			"name" : "Alaina L Pearce",
+			"ORCID" : "0000-0003-3157-6566"
+		},
+		{
+			"@type" : "Person",
+			"name" : "David J. Shide"
+		},
+		{
+			"@type" : "Person",
+			"name" : "Barbara J Rolls",
+			"ORCID" : "0000-0003-2374-1517"
+		}
+	],
+	"temporalCoverage" : "1990",
+	"@software" : {
+		"" : "psychds",
+		"title" : "psychds: Tools for Creating and Validating Psych-DS Datasets",
+		"author" : "Psych-DS Development Team",
+		"year" : "2026",
+		"url" : "https://github.com/psych-ds/psychds-r"
+	},
+	"General" : {
+		"MissingValueCode" : "All missing values in this dataset are represented by n/a"
+	},
+	"variableMeasured" : [
+		{
+			"@type" : "PropertyValue",
+			"name" : "id",
+			"description" : "participant id - note, this was randomly generated in the de-identified data to break any linkage to identifiable information originally collected with the study",
+			"required" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sex",
+			"description" : "participant sex",
+			"valueReference" : [
+				{
+					"value" : "0",
+					"label" : "male"
+				},
+				{
+					"value" : "1",
+					"label" : "female"
+				}
+			]
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "rest",
+			"description" : "participant restrained eating category",
+			"valueReference" : [
+				{
+					"value" : "0",
+					"label" : "unrestrained"
+				},
+				{
+					"value" : "1",
+					"label" : "restrained"
+				}
+			]
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "friend",
+			"description" : "social condition participant was assigned to",
+			"valueReference" : [
+				{
+					"value" : "0",
+					"label" : "friend"
+				},
+				{
+					"value" : "1",
+					"label" : "stranger"
+				}
+			]
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cond",
+			"description" : "condition assigned",
+			"valueReference" : [
+				{
+					"value" : "soc",
+					"label" : "social environment (randomly assigned based on value of 'friend' variable)"
+				},
+				{
+					"value" : "ind",
+					"label" : "eating alone"
+				}
+			]
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sesnum",
+			"description" : "study session/visit number"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "time",
+			"description" : "time to eat",
+			"unitText" : "minutes"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "alert_pre",
+			"description" : "participant rating of alertness prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "alert_post",
+			"description" : "participant rating of alertness after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "hunger_pre",
+			"description" : "participant rating of hunger prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "hunger_post",
+			"description" : "participant rating of hunger after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "anxiety_pre",
+			"description" : "participant rating of anxiety prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "anxiety_post",
+			"description" : "participant rating of anxiety after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "fullness_pre",
+			"description" : "participant rating of fullness prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "fullness_post",
+			"description" : "participant rating of fullness after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "relaxed_pre",
+			"description" : "participant rating of how relaxed they are prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "relaxed_post",
+			"description" : "participant rating of how relaxed they are after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "thirst_pre",
+			"description" : "participant rating of thirst prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "thirst_post",
+			"description" : "participant rating of thirst after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tense_pre",
+			"description" : "participant rating of how tense they are prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tense_post",
+			"description" : "participant rating of how tense they are after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "prosp_cons_pre",
+			"description" : "participant rating of prospective consumption (how much they think they can eat) prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "prosp_cons_post",
+			"description" : "participant rating of prospective consumption (how much they think they can eat) after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sleepy_pre",
+			"description" : "participant rating of sleepiness prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sleepy_post",
+			"description" : "participant rating of sleepiness after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "nauseous_pre",
+			"description" : "participant rating of how nauseous they are prior to eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "nauseous_post",
+			"description" : "participant rating of how nauseous they are after eating measured with visual analog scale",
+			"unitText" : "millimeters",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "spaghetti",
+			"description" : "spaghetti intake",
+			"unitText" : "grams",
+			"minValue" : "76",
+			"maxValue" : "709"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "spaghetti_cal",
+			"description" : "spaghetti intake (spaghetti*1.230)",
+			"unitText" : "kcal",
+			"minValue" : "94",
+			"maxValue" : "872"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "spaghetti_fat",
+			"description" : "spaghetti fat intake (spaghetti*0.006)",
+			"unitText" : "grams",
+			"minValue" : "0.5",
+			"maxValue" : "4.3"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "spaghetti_cho",
+			"description" : "spaghetti carbohydrate intake (spaghetti*0.250)",
+			"unitText" : "grams",
+			"minValue" : "19",
+			"maxValue" : "177"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "spaghetti_pro",
+			"description" : "spaghetti protein intake (spaghetti*0.041)",
+			"unitText" : "grams",
+			"minValue" : "3",
+			"maxValue" : "29"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "meat_sauce",
+			"description" : "meat spaghetti sauce intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "463"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "meat_sauce_cal",
+			"description" : "meat spaghetti sauce intake (msauce*1.500)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "694"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "meat_sauce_fat",
+			"description" : "meat spaghetti sauce fat intake (msauce*0.074)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "34"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "meat_sauce_cho",
+			"description" : "meat spaghetti sauce carbohydrate intake (msauce*0.133)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "62"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "meat_sauce_pro",
+			"description" : "meat spaghetti sauce protein intake (msauce*0.067)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "31"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "veg_sauce",
+			"description" : "plain spaghetti sauce intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "390"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "veg_sauce_cal",
+			"description" : "vegetarian spaghetti sauce intake (veg_sauce*1.150)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "449"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "veg_sauce_fat",
+			"description" : "vegetarian spaghetti sauce fat intake (veg_sauce*0.044)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "17"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "veg_sauce_cho",
+			"description" : "vegetarian spaghetti sauce carbohydrate intake (veg_sauce*0.177)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "69"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "veg_sauce_pro",
+			"description" : "vegetarian spaghetti sauce protein intake (veg_sauce*0.018)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "7"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lettuce",
+			"description" : "lettuce intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "57"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lettuce_cal",
+			"description" : "lettuce intake (lettuce*0.150)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "8.5"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lettuce_fat",
+			"description" : "lettuce fat intake (lettuce*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lettuce_cho",
+			"description" : "lettuce carbohydrate intake (lettuce*0.020)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "1"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lettuce_pro",
+			"description" : "lettuce protein intake (lettuce*0.010)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0.5"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tomato",
+			"description" : "tomato intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "604"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tomato_cal",
+			"description" : "tomato intake (tomato*0.195)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "118"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tomato_fat",
+			"description" : "tomato fat intake (tomato*0.002)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "1"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tomato_cho",
+			"description" : "tomato carbohydrate intake (tomato*0.043)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "26"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "tomato_pro",
+			"description" : "tomato protein intake (tomato*0.009)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "5"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cucumber",
+			"description" : "cucumber intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "569"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cucumber_cal",
+			"description" : "cucumber intake (cucumber*0.135)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "7"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cucumber_fat",
+			"description" : "cucumber fat intake (cucumber*0.002)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0.1"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cucumber_cho",
+			"description" : "cucumber carbohydrate intake (cucumber*0.029)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "1.6"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cucumber_pro",
+			"description" : "cucumber protein intake (cucumber*0.006)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0.3"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lowcal_dressing",
+			"description" : "low calorie creamy Italian dressing intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "29"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lowcal_dressing_cal",
+			"description" : "low calorie creamy Italian dressing intake (lowcal_dressing*0.510)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "15"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lowcal_dressing_fat",
+			"description" : "low calorie creamy Italian dressing fat intake (lowcal_dressing*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lowcal_dressing_cho",
+			"description" : "low calorie creamy Italian dressing carbohydrate intake (lowcal_dressing*0.090)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "2.6"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "lowcal_dressing_pro",
+			"description" : "low calorie creamy Italian dressing protein intake (lowcal_dressing*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dressing",
+			"description" : "creamy Italian dressing intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "27"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dressing_cal",
+			"description" : "creamy Italian dressing intake (dres*4.600)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "123"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dressing_fat",
+			"description" : "creamy Italian dressing fat intake (dres*0.473)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "13"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dressing_cho",
+			"description" : "creamy Italian dressing carbohydrate intake (dres*0.100)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "3"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dressing_pro",
+			"description" : "creamy Italian dressing protein intake (dres*0.007)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0.2"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "roll",
+			"description" : "dinner roll intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "92"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "roll_cal",
+			"description" : "dinner roll intake (roll*2.125)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "196"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "roll_fat",
+			"description" : "dinner roll fat intake (roll*0.043)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "4"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "roll_cho",
+			"description" : "dinner roll carbohydrate intake (roll*0.468)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "43"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "roll_pro",
+			"description" : "dinner roll protein intake (roll*0.058)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "8"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "margarine",
+			"description" : "margarine intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "26"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "margarine_cal",
+			"description" : "margarine intake (margarine*6.800)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "178"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "margarine_fat",
+			"description" : "margarine fat intake (margarine*0.760)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "20"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "margarine_cho",
+			"description" : "margarine carbohydrate intake (margarine*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "margarine_pro",
+			"description" : "margarine protein intake (margarine*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cookie",
+			"description" : "cookie intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "71"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cookie_cal",
+			"description" : "cookie intake (cookie*3.526)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "250"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cookie_fat",
+			"description" : "cookie fat intake (cookie*0.141)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "10"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cookie_cho",
+			"description" : "cookie carbohydrate intake (cookie*0.494)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "35"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cookie_pro",
+			"description" : "cookie protein intake (cookie*0.071)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "5"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sorbet",
+			"description" : "raspberry sorbet intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "204"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sorbet_cal",
+			"description" : "raspberry sorbet intake (sorbet*1.280)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "261"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sorbet_fat",
+			"description" : "raspberry sorbet fat intake (sorbet*0.000)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sorbet_cho",
+			"description" : "raspberry sorbet carbohydrate intake (sorbet*0.326)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "66"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "sorbet_pro",
+			"description" : "raspberry sorbet protein intake (sorbet*0.004)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "0.8"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "icecream",
+			"description" : "chocolate ice cream intake",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "415"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "icecream_cal",
+			"description" : "chocolate ice cream intake (icecream*2.700)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "1122"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "icecream_fat",
+			"description" : "chocolate ice cream fat intake (icecream*0.170)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "71"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "icecream_cho",
+			"description" : "chocolate ice cream carbohydrate intake (icecream*0.240)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "100"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "icecream_pro",
+			"description" : "chocolate ice cream protein intake (icecream*0.020)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "21"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "water",
+			"description" : "water intake",
+			"unitText" : "grams",
+			"minValue" : "33",
+			"maxValue" : "876"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_cal",
+			"description" : "total caloric intake",
+			"unitText" : "kcal",
+			"minValue" : "300",
+			"maxValue" : "2452"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_fat",
+			"description" : "total fat intake",
+			"unitText" : "grams",
+			"minValue" : "4",
+			"maxValue" : "108"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_fat_cal",
+			"description" : "total fat caloric intake (fat*9)",
+			"unitText" : "kcal",
+			"minValue" : "34",
+			"maxValue" : "972"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "fat_perc_cal",
+			"description" : "proportion of total caloric intake accounted for by fat intake (fat_cal/cal)",
+			"minValue" : "8",
+			"maxValue" : "53",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_cho",
+			"description" : "total carbohydrate intake",
+			"unitText" : "grams",
+			"minValue" : "60",
+			"maxValue" : "383"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_cho_cal",
+			"description" : "total carbohydrate caloric intake (cho*4)",
+			"unitText" : "kcal",
+			"minValue" : "240",
+			"maxValue" : "1531"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "cho_perc_cal",
+			"description" : "proportion of total caloric intake accounted for by carbohydrate intake (cho_cal/cal)",
+			"minValue" : "40",
+			"maxValue" : "86",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_pro",
+			"description" : "total protein intake",
+			"unitText" : "grams",
+			"minValue" : "10",
+			"maxValue" : "79"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "total_pro_cal",
+			"description" : "total protein caloric intake (pro*4)",
+			"unitText" : "kcal",
+			"minValue" : "39",
+			"maxValue" : "317"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "pro_perc_cal",
+			"description" : "proportion of total caloric intake accounted for by protein intake (pro_cal/cal)",
+			"minValue" : "7",
+			"maxValue" : "16",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dsrt_cal",
+			"description" : "total dessert items intake (cookie_cal + sorbet_cal + icecream_cal)",
+			"unitText" : "kcal",
+			"minValue" : "0",
+			"maxValue" : "1122",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dsrt_fat",
+			"description" : "total fat intake from dessert items (cookie_fat + sorbet_fat + icecream_fat)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "71",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dsrt_cho",
+			"description" : "total carbohydrate intake from dessert items (cookie_cho + sorbet_cho + icecream_cho)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "148",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dsrt_pro",
+			"description" : "total protein intake from dessert items (cookie_pro + sorbet_pro + icecream_pro)",
+			"unitText" : "grams",
+			"minValue" : "0",
+			"maxValue" : "21",
+			"derivative" : "true"
+		},
+		{
+			"@type" : "PropertyValue",
+			"name" : "dsrt_perc_din",
+			"description" : "proportion of total caloric intake accounted for by dessert intake (dsrt_cal/cal)",
+			"minValue" : "0",
+			"maxValue" : "73",
+			"derivative" : "true"
+		}
+	]
+}
